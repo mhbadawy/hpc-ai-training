@@ -1,0 +1,6 @@
+[submodule "modules/01_distributed_training"]
+	path = modules/01_distributed_training
+	url = https://github.com/kaust-rccl/Dist-DL-training.git
+[submodule "modules/02_hpo_ray_tune"]
+	path = modules/02_hpo_ray_tune
+	url = https://github.com/kaust-rccl/hpo-with-ray.git
