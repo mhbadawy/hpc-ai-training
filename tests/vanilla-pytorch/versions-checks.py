@@ -2,6 +2,11 @@ import sys
 import argparse
 from pathlib import Path
 from typing import TextIO
+
+_TESTS_DIR = Path(__file__).resolve().parent.parent
+if str(_TESTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_TESTS_DIR))
+
 from utils import versions_checks_utils
 
 

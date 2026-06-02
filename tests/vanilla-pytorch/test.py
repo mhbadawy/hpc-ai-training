@@ -23,16 +23,19 @@ _VERSION_CHECK_SCRIPT = _SUITE_DIR / "versions-checks.py"
 # Env vars merged into os.environ for each run (values must be strings).
 CONFIGS: list[dict[str, str]] = [
     {
-        "BATCH_SIZE": "2048",
-        "MAX_EPOCHS": "30",
-        "DEVICE": "gpu",
-    },
-    # Add more presets, e.g.:
-    {
         "BATCH_SIZE": "32",
-        "MAX_EPOCHS": "1",
+        "MAX_ITERS": "200",
+        "EVAL_ITERS": "20",
+        "EVAL_INTERVAL": "100",
         "DEVICE": "cpu"
     },
+    {
+        "BATCH_SIZE": "512",
+        "MAX_ITERS": "200",
+        "EVAL_ITERS": "20",
+        "EVAL_INTERVAL": "100",
+        "DEVICE": "cuda",
+    },    
 ]
 
 
@@ -54,6 +57,95 @@ def run_train(env_overrides: dict[str, str]) -> subprocess.CompletedProcess:
         check=False,
     )
 
+
+def run_gpu_config(log: TextIO | None = None,)->int:
+    """
+    Run train.py once. Streams child stdout/stderr to this process.
+    Runner status lines are written to ``log`` (default: stdout).
+    Returns 0 if all runs succeeded, 1 otherwise.
+    """
+    configs = CONFIGS
+    stream: TextIO = log if log is not None else sys.stdout
+    failures = 0
+
+    overrides = configs[1]
+    # label = f"[{i + 1}/{len(configs)}]"
+    print(f"Starting train.py with env: {overrides!r}", file=stream, flush=True)
+
+    proc = run_train(overrides)
+
+    if proc.returncode == 0:
+        print(f"SUCCESS (exit 0)", file=stream, flush=True)
+    else:
+        failures += 1
+        print(
+            f"FAILED (exit {proc.returncode})",
+            file=stream,
+            flush=True,
+        )
+        if proc.returncode == 1:
+            print(
+                    f"No supported gpu backend found!\nThis means that either:\n\t- your environment don't have any gpu\n\t- maybe you need to check torch-cuda\n\t- torch-cuda is installed properly\n\t- you maybe forgot to module load cuda",
+                file=stream,
+                flush=True,
+            )
+        if proc.returncode == 2:
+            print(
+                f"Import error occured! That can be due to pytorch or pytorch isn't installed properly in your environment",
+                file=stream,
+                flush=True,
+            )
+    
+    if failures:
+        print(f"Done: {failures}/{len(configs)} run(s) failed.", file=stream, flush=True)
+        return 1
+    print(f"Done: all {len(configs)} run(s) succeeded.", file=stream, flush=True)
+    return 0
+
+
+def run_cpu_config(log: TextIO | None = None,)->int:
+    """
+    Run train.py once. Streams child stdout/stderr to this process.
+    Runner status lines are written to ``log`` (default: stdout).
+    Returns 0 if all runs succeeded, 1 otherwise.
+    """
+    configs = CONFIGS
+    stream: TextIO = log if log is not None else sys.stdout
+    failures = 0
+
+    overrides = configs[0]
+    # label = f"[{i + 1}/{len(configs)}]"
+    print(f"Starting train.py with env: {overrides!r}", file=stream, flush=True)
+
+    proc = run_train(overrides)
+
+    if proc.returncode == 0:
+        print(f"SUCCESS (exit 0)", file=stream, flush=True)
+    else:
+        failures += 1
+        print(
+            f"FAILED (exit {proc.returncode})",
+            file=stream,
+            flush=True,
+        )
+        if proc.returncode == 1:
+            print(
+                    f"No supported gpu backend found!\nThis means that either:\n\t- your environment don't have any gpu\n\t- maybe you need to check torch-cuda\n\t- torch-cuda is installed properly\n\t- you maybe forgot to module load cuda",
+                file=stream,
+                flush=True,
+            )
+        if proc.returncode == 2:
+            print(
+                f"Import error occured! That can be due to pytorch or pytorch isn't installed properly in your environment",
+                file=stream,
+                flush=True,
+            )
+    
+    if failures:
+        print(f"Done: {failures}/{len(configs)} run(s) failed.", file=stream, flush=True)
+        return 1
+    print(f"Done: all {len(configs)} run(s) succeeded.", file=stream, flush=True)
+    return 0
 
 def run_all_configs(
     configs: list[dict[str, str]] | None = None,
@@ -132,9 +224,16 @@ if __name__ == "__main__":
         type=Path,
         help="Path to the log file for runner messages (UTF-8 text).",
     )
+    parser.add_argument(
+        "--cpu",
+        action="store_true",
+        help="Enable CPU train configuration to run"
+    )
     args = parser.parse_args()
     check_version(filename=args.log_file)
     with args.log_file.open("a", encoding="utf-8") as log_f:
-        sys.exit(run_all_configs(log=log_f))
-
+        if args.cpu:
+            sys.exit(run_cpu_config(log=log_f))
+        else:
+            sys.exit(run_gpu_config(log=log_f))
 

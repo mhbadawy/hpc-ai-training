@@ -25,7 +25,6 @@ def _env_int(name: str, default: int) -> int:
 def _env_float(name: str, default: float) -> float:
     return float(os.getenv(name, default))
 
-max_epochs = _env_int("MAX_EPOCHS",30)
 val_epochs = _env_int("VAL_EPOCHS",5)
 batch_size = _env_int("BATCH_SIZE", 32)
 block_size = _env_int("BLOCK_SIZE", 64)
@@ -237,62 +236,6 @@ def estimate_loss(model, train_loader, val_loader):
         out[split] = sum(losses) / len(losses)
     model.train()
     return out
-    
-# class LitBigram(L.LightningModule):
-#     def __init__(
-#         self,
-#         train_data: torch.Tensor,
-#         val_data: torch.Tensor,
-#         vocab_size: int,
-#         n_embd: int,
-#         block_size: int,
-#         n_layer: int,
-#         n_head: int,
-#         dropout: float,
-#         batch_size: int,
-#         learning_rate: float,
-#         eval_iters: int,
-#     ):
-#         super().__init__()
-#         self.save_hyperparameters(ignore=["train_data", "val_data"])
-#         # Keep corpus on CPU; move only batches to accelerator (matches prior manual loop).
-#         self._train_data = train_data
-#         self._val_data = val_data
-#         self.model = GPTLanguageModel(
-#             vocab_size=vocab_size,
-#             n_embd=n_embd,
-#             block_size=block_size,
-#             n_layer=n_layer,
-#             n_head=n_head,
-#             dropout=dropout,
-#         )
-
-#     def forward(self, idx, targets=None):
-#         return self.model(idx, targets)
-
-#     def training_step(self, batch, batch_idx):
-#         x, y = get_batch("train", self._train_data, self._val_data)
-#         x, y = x.to(self.device), y.to(self.device)
-#         _, loss = self(x, y)
-#         self.log("train_loss", loss, prog_bar=True)
-#         return loss
-
-#     def validation_step(self, batch, batch_idx):
-#         x, y = get_batch("val", self._train_data, self._val_data)
-#         x, y = x.to(self.device), y.to(self.device)
-#         _, loss = self(x, y)
-#         self.log("val_loss", loss, prog_bar=True)
-#         return loss
-
-#     def configure_optimizers(self):
-#         return torch.optim.AdamW(self.parameters(), lr=self.hparams.learning_rate)
-
-#     def train_dataloader(self):
-#         return DataLoader(PlaceholderDataset(max_iters), batch_size=batch_size, shuffle=False)
-
-#     def val_dataloader(self):
-#         return DataLoader(PlaceholderDataset(eval_iters), batch_size=batch_size, shuffle=False)
-
 
 xb, yb = get_batch("train", train_data, val_data)
 print("inputs:")
@@ -300,29 +243,6 @@ print(xb.shape)
 
 print("targets:")
 print(yb.shape)
-
-# logits, loss = lit_model(xb, yb)
-# print(logits.shape)
-# print(loss)
-
-# trainer = L.Trainer(
-#     max_epochs=max_epochs,
-#     check_val_every_n_epoch=val_epochs,
-#     accelerator=device,
-#     devices=1,
-#     #limit_train_batches=max_iters,
-#     #limit_val_batches=eval_iters,
-#     #val_check_interval=eval_interval,
-#     enable_checkpointing=False,
-#     logger=False,
-# )
-# try:
-#     trainer.fit(lit_model)
-    
-# except MisconfigurationException as e:
-#     print(e)
-#     sys.exit(1)
-
 
 device_t = torch.device(device)
 model = GPTLanguageModel(
